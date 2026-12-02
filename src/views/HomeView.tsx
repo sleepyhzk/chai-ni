@@ -87,6 +87,8 @@ export function HomeView({ onNavigate }: { onNavigate: (v: ViewKey) => void }) {
         </div>
       </section>
 
+      <SectionGrid onNavigate={onNavigate} />
+
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
           <div key={s.title} className={`${card} !p-5`}>
@@ -274,5 +276,40 @@ function PhraseCards({ onOpen }: { onOpen: () => void }) {
         ))}
       </div>
     </div>
+  );
+}
+
+const SECTIONS: { key: ViewKey; zh: string; title: string; desc: string; color: string }[] = [
+  { key: 'pinyin', zh: '入', title: 'Làm quen', desc: 'Pinyin: thanh mẫu, vận mẫu, thanh điệu, luyện nghe.', color: 'text-cyan-500' },
+  { key: 'lessons', zh: '语', title: 'Từ vựng', desc: 'Học theo cấp HSK, nghe, xem phân tích từng chữ.', color: 'text-emerald-500' },
+  { key: 'flashcards', zh: '札', title: 'Flashcard', desc: 'Ôn thẻ từ, câu và Hán tự theo lịch lặp lại.', color: 'text-sky-500' },
+  { key: 'hanzi', zh: '汉', title: 'Hán tự', desc: 'Chữ Hán qua âm Hán Việt, bộ thủ, luyện nhớ.', color: 'text-violet-500' },
+  { key: 'memo', zh: '记', title: 'Ghi nhớ', desc: 'Gom mục đã ★ và thẻ chưa thuộc để ôn lại.', color: 'text-pink-500' },
+  { key: 'grammar', zh: '文', title: 'Ngữ pháp', desc: '40 cấu trúc HSK 1–3, ghép câu, luyện nhớ.', color: 'text-amber-500' },
+  { key: 'shadowing', zh: '音', title: 'Shadowing', desc: 'Nghe và nói theo hội thoại, đoạn văn; ghi âm.', color: 'text-indigo-500' },
+  { key: 'conversation', zh: '话', title: 'Giao tiếp', desc: 'Câu giao tiếp dùng ngay mỗi ngày.', color: 'text-orange-500' },
+  { key: 'appendix', zh: '附', title: 'Phụ lục', desc: 'Số đếm, lượng từ, giờ giấc, trợ từ, liên từ.', color: 'text-teal-500' },
+  { key: 'tests', zh: '试', title: 'Kiểm tra', desc: 'Từ vựng, Hán tự, ngữ pháp, tổng hợp.', color: 'text-red-500' },
+];
+
+function SectionGrid({ onNavigate }: { onNavigate: (v: ViewKey) => void }) {
+  return (
+    <section>
+      <h2 className="mb-3 text-lg font-bold text-gray-900 dark:text-gray-100">Hôm nay học gì?</h2>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {SECTIONS.map((x, i) => (
+          <button key={x.key} onClick={() => onNavigate(x.key)} className={`${card} !p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary-400 hover:shadow-md`}>
+            <div className="flex items-center gap-3">
+              <span className={`font-hanzi text-3xl font-black ${x.color}`}>{x.zh}</span>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-gray-400">{String(i + 1).padStart(2, '0')}</div>
+                <h3 className="font-bold text-gray-900 dark:text-gray-100">{x.title}</h3>
+              </div>
+            </div>
+            <p className={`mt-1.5 text-sm ${muted}`}>{x.desc}</p>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

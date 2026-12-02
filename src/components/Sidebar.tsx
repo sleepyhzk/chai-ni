@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Home, Layers, PenTool, BookOpen, GraduationCap, Sun, Moon, Languages, Keyboard, MessageCircle, Volume2, LogIn, LogOut, Cloud } from 'lucide-react';
+import { Home, Layers, PenTool, BookOpen, GraduationCap, Sun, Moon, Languages, Keyboard, MessageCircle, Volume2, LogIn, LogOut, Cloud, Sprout, Landmark, Bookmark, Mic2, Library, ClipboardCheck } from 'lucide-react';
 import { VoiceSettings } from './VoiceSettings';
 import { useAuth } from '@/hooks/useAuth';
 
-export type ViewKey = 'home' | 'flashcards' | 'writing' | 'dictionary' | 'lessons' | 'typing' | 'conversation';
+export type ViewKey =
+  | 'home' | 'pinyin' | 'lessons' | 'flashcards' | 'hanzi' | 'memo' | 'grammar' | 'shadowing' | 'conversation' | 'appendix' | 'tests'
+  | 'typing' | 'writing' | 'dictionary';
 
 interface NavItem {
   key: ViewKey;
@@ -13,9 +15,16 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { key: 'home', label: 'Trang chủ', icon: Home },
-  { key: 'flashcards', label: 'Từ vựng', icon: Layers },
-  { key: 'lessons', label: 'Bài học', icon: GraduationCap },
-  { key: 'conversation', label: 'Giao tiếp', icon: MessageCircle },
+  { key: 'pinyin', label: '01 · Làm quen (Pinyin)', icon: Sprout },
+  { key: 'lessons', label: '02 · Từ vựng', icon: GraduationCap },
+  { key: 'flashcards', label: '03 · Flashcard', icon: Layers },
+  { key: 'hanzi', label: '04 · Hán tự', icon: Landmark },
+  { key: 'memo', label: '05 · Ghi nhớ', icon: Bookmark },
+  { key: 'grammar', label: '06 · Ngữ pháp', icon: BookOpen },
+  { key: 'shadowing', label: '07 · Shadowing', icon: Mic2 },
+  { key: 'conversation', label: '08 · Giao tiếp', icon: MessageCircle },
+  { key: 'appendix', label: '09 · Phụ lục', icon: Library },
+  { key: 'tests', label: '10 · Kiểm tra', icon: ClipboardCheck },
   { key: 'typing', label: 'Luyện gõ', icon: Keyboard },
   { key: 'writing', label: 'Luyện viết', icon: PenTool },
   { key: 'dictionary', label: 'Tra cứu', icon: BookOpen },

@@ -1,5 +1,7 @@
 import { useState, useMemo } from 'react';
-import { GraduationCap, Check, X, RotateCcw, ChevronRight, Volume2, Star, BookOpen, ChevronDown, ChevronRight as ChevronR } from 'lucide-react';
+import { GraduationCap, Check, X, RotateCcw, ChevronRight, Volume2, Star, BookOpen, ChevronDown, ChevronRight as ChevronR, Search } from 'lucide-react';
+import { breakdown, wordHanViet } from '@/lib/hanzi';
+import { CONVERSATION_SENTENCES } from '@/data/conversationData';
 import { INITIAL_VOCAB, VOCAB_BY_LEVEL } from '@/data/vocabData';
 import { speakChinese, isSpeechSupported } from '@/lib/speech';
 import { vocabKey, speechText } from '@/lib/vocabKey';
@@ -39,7 +41,7 @@ export function LessonsView() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Bài học & Bài tập</h2>
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">02 · Từ vựng</h2>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
           Từ vựng phân theo cấp độ HSK và bài tập trắc nghiệm kiểm tra khả năng ghi nhớ.
         </p>
@@ -200,16 +202,15 @@ function HskAccordionVocab({
 
 function VocabList({ words, starredHook }: { words: VocabItem[]; starredHook: ReturnType<typeof useStarred> }) {
   const { isStarred, toggle } = starredHook;
+  const [openId, setOpenId] = useState<number | null>(null);
   if (words.length === 0) {
     return <p className="py-8 text-center text-sm text-gray-400">Không tìm thấy từ nào.</p>;
   }
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {words.map((w) => (
-        <div
-          key={w.id}
-          className="group flex items-center gap-4 rounded-2xl border border-gray-200 bg-white p-4 transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900"
-        >
+        <div key={w.id} className="rounded-2xl border border-gray-200 bg-white transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
+        <div className="group flex items-center gap-4 p-4">
           <div className="flex w-16 flex-shrink-0 items-center justify-center rounded-xl bg-gray-50 py-3 dark:bg-gray-800/50">
             <span className="font-hanzi text-3xl font-bold text-gray-900 dark:text-gray-100">{w.hanzi}</span>
           </div>
@@ -234,6 +235,47 @@ function VocabList({ words, starredHook }: { words: VocabItem[]; starredHook: Re
               <Volume2 className="h-4 w-4" />
             </button>
           )}
+          <button
+            onClick={() => setOpenId(openId === w.id ? null : w.id)}
+            aria-pressed={openId === w.id}
+            title="Phân tích từng chữ"
+            className={`flex-shrink-0 rounded-lg p-2 transition-colors ${openId === w.id ? 'bg-primary-100 text-primary-700 dark:bg-primary-950/50' : 'text-gray-400 hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-gray-800'}`}
+          >
+            <Search className="h-4 w-4" />
+          </button>
+        </div>
+        {openId === w.id && <WordAnalysis w={w} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function WordAnalysis({ w }: { w: VocabItem }) {
+  const chars = breakdown(w.hanzi);
+  const hv = wordHanViet(w.hanzi);
+  const examples = CONVERSATION_SENTENCES.filter((s) => s.chinese.includes(w.hanzi)).slice(0, 2);
+  return (
+    <div className="space-y-3 border-t border-gray-100 px-4 py-3 text-sm dark:border-gray-800">
+      <div className="text-gray-700 dark:text-gray-300">
+        <span className="font-semibold">{w.meaning}</span>
+        {hv && <span> · Hán Việt: <b className="uppercase text-primary-600 dark:text-primary-400">{hv}</b></span>}
+      </div>
+      {chars.length > 0 && (
+        <div className="grid gap-1.5">
+          {chars.map((c, i) => (
+            <div key={i} className="flex items-baseline gap-3">
+              <span className="font-hanzi w-8 text-xl font-bold text-gray-900 dark:text-gray-100">{c.c}</span>
+              <span className="text-gray-600 dark:text-gray-400">{c.py}{c.hv ? ` · ${c.hv}` : ''} · {c.vi}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {examples.map((e) => (
+        <div key={e.id} className="rounded-lg bg-gray-50 px-3 py-2 dark:bg-gray-800/60">
+          <button onClick={() => speakChinese(e.chinese)} className="font-hanzi text-left font-semibold text-gray-900 dark:text-gray-100">{e.chinese}</button>
+          <div className="text-xs text-primary-600 dark:text-primary-400">{e.pinyin}</div>
+          <div className="text-xs text-gray-500">{e.vietnamese}</div>
         </div>
       ))}
     </div>

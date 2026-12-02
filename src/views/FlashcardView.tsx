@@ -10,6 +10,11 @@ import { useStarred } from '@/hooks/useStarred';
 import { vocabKey, speechText } from '@/lib/vocabKey';
 import { isDue } from '@/lib/srs';
 import type { VocabItem, ReviewQuality, FlashcardFilter, SrsState } from '@/lib/types';
+import { GenericFlashcards } from '@/components/GenericFlashcards';
+import { ALL_CONV_CARDS, hanziCard, isVocabStarKey } from '@/lib/cards';
+import type { CardItem } from '@/lib/cards';
+import { HANZI } from '@/lib/hanzi';
+import { Tabs } from '@/components/Ui';
 
 type ProgressMap = Record<string, SrsState>;
 type SessionStats = { reviewed: number; known: number; unknown: number };
@@ -53,7 +58,7 @@ function buildDeck(filter: FlashcardFilter, topic: TopicFilter, progressMap: Pro
   return sortByDue(list, progressMap);
 }
 
-export function FlashcardView() {
+function VocabFlashcards() {
   const { progressMap, upsert } = useSrsProgress();
   const { starred, toggle: toggleStar } = useStarred();
   const [filter, setFilter] = useState<FlashcardFilter>('all');
@@ -180,7 +185,7 @@ export function FlashcardView() {
     { key: 2, label: 'HSK 2', count: VOCAB_BY_LEVEL[2]?.length ?? 0 },
     { key: 3, label: 'HSK 3', count: VOCAB_BY_LEVEL[3]?.length ?? 0 },
     { key: 'extra', label: 'Bổ sung', count: VOCAB_BY_LEVEL.extra?.length ?? 0 },
-    { key: 'starred', label: 'Đã đánh dấu', count: starred.size },
+    { key: 'starred', label: 'Đã đánh dấu', count: [...starred].filter(isVocabStarKey).length },
     { key: 'hard', label: 'Cần ôn', count: hardCount },
     { key: 'good', label: 'Đã thuộc', count: goodCount },
   ];
@@ -188,7 +193,7 @@ export function FlashcardView() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Flashcard & SRS</h2>
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">03 · Flashcard từ vựng</h2>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
           Học từ vựng với thuật toán lặp lại ngắt quãng. Thẻ đến hạn được xếp lên đầu, tiếp theo là thẻ mới.
         </p>
@@ -334,6 +339,39 @@ function EmptyState({ onShowAll }: { onShowAll: () => void }) {
         <Layers className="h-4 w-4" />
         Xem tất cả
       </button>
+    </div>
+  );
+}
+
+const HANZI_CARDS: CardItem[] = HANZI.map((h) => hanziCard(h.c)).filter((c): c is CardItem => !!c);
+
+type Source = 'vocab' | 'conv' | 'hanzi';
+
+/** Flashcard: ba nguồn thẻ dùng chung lịch ôn SRS (từ vựng, câu giao tiếp, Hán tự). */
+export function FlashcardView() {
+  const [source, setSource] = useState<Source>('vocab');
+  return (
+    <div className="space-y-6">
+      <Tabs
+        value={source}
+        onChange={setSource}
+        items={[
+          { key: 'vocab', label: 'Từ vựng', count: INITIAL_VOCAB.length },
+          { key: 'conv', label: 'Giao tiếp', count: ALL_CONV_CARDS.length },
+          { key: 'hanzi', label: 'Hán tự', count: HANZI_CARDS.length },
+        ]}
+      />
+      {source === 'vocab' ? (
+        <VocabFlashcards />
+      ) : (
+        <div className="space-y-4">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{source === 'conv' ? 'Flashcard câu giao tiếp' : 'Flashcard Hán tự'}</h2>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Thẻ đến hạn được xếp lên đầu. Thẻ thuộc sẽ quay lại sau 1, 6 ngày rồi dãn dần; thẻ chưa thuộc quay lại ngay cuối phiên.</p>
+          </div>
+          <GenericFlashcards key={source} cards={source === 'conv' ? ALL_CONV_CARDS : HANZI_CARDS} title={source === 'conv' ? 'Giao tiếp' : 'Hán tự'} />
+        </div>
+      )}
     </div>
   );
 }

@@ -187,8 +187,11 @@ if (typeof window !== 'undefined') {
 // ---------------------------------------------------------------- phát âm
 
 let currentAudio: HTMLAudioElement | null = null;
+/** Mỗi lần phát hoặc dừng tăng một số; callback của lần phát cũ bị bỏ qua. */
+let speakGen = 0;
 
 export function stopSpeaking(): void {
+  speakGen++;
   if (currentAudio) {
     const a = currentAudio;
     currentAudio = null; // đặt null trước để lỗi do pause() không kích hoạt dự phòng
@@ -197,8 +200,8 @@ export function stopSpeaking(): void {
   if (hasSynth()) window.speechSynthesis.cancel();
 }
 
-function speakWithBrowser(text: string): void {
-  if (!hasSynth()) return;
+function speakWithBrowser(text: string, onDone?: () => void): void {
+  if (!hasSynth()) { onDone?.(); return; }
   const synth = window.speechSynthesis;
   const voice = pickVoice();
 
@@ -208,6 +211,7 @@ function speakWithBrowser(text: string): void {
   utterance.rate = settings.rate;
   utterance.pitch = 1;
   utterance.volume = 1;
+  if (onDone) { utterance.onend = () => onDone(); utterance.onerror = () => onDone(); }
 
   // Chrome đôi khi im lặng nếu speak() ngay sau cancel()
   if (synth.speaking || synth.pending) {
@@ -219,7 +223,7 @@ function speakWithBrowser(text: string): void {
   }
 }
 
-function playFile(text: string, file: string): void {
+function playFile(text: string, file: string, onDone?: () => void): void {
   const audio = new Audio(audioUrl(file));
   // File được thu ở tốc độ mặc định; thanh tốc độ chỉnh theo tỉ lệ so với mặc định
   audio.playbackRate = Math.min(2, Math.max(0.5, settings.rate / DEFAULT_RATE));
@@ -228,22 +232,25 @@ function playFile(text: string, file: string): void {
   const fallback = () => {
     if (currentAudio === audio) {
       currentAudio = null;
-      speakWithBrowser(text);
+      speakWithBrowser(text, onDone);
     }
   };
+  if (onDone) audio.addEventListener('ended', () => { if (currentAudio === audio) onDone(); }, { once: true });
   audio.addEventListener('error', fallback, { once: true });
   audio.play().catch(fallback);
 }
 
 /** Đọc to một chữ/từ/câu tiếng Trung. */
-export function speakChinese(text: string): void {
+export function speakChinese(text: string, onDone?: () => void): void {
   if (typeof window === 'undefined') return;
   stopSpeaking();
+  const my = speakGen;
+  const done = onDone ? () => { if (my === speakGen) onDone(); } : undefined;
   const file = manifest?.[text];
   if (file) {
-    playFile(text, file);
+    playFile(text, file, done);
   } else {
-    speakWithBrowser(text);
+    speakWithBrowser(text, done);
   }
 }
 

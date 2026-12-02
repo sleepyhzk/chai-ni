@@ -1,11 +1,15 @@
 import { useState, useMemo } from 'react';
-import { MessageCircle, Volume2, ChevronDown, ChevronRight } from 'lucide-react';
+import { MessageCircle, ChevronDown, ChevronRight } from 'lucide-react';
 import {
   CONVERSATION_SENTENCES,
   CONVERSATION_CATEGORIES,
 } from '@/data/conversationData';
 import type { ConversationCategory } from '@/data/conversationData';
-import { speakChinese, isSpeechSupported } from '@/lib/speech';
+import { Sentence } from '@/components/Sentence';
+import { GenericFlashcards } from '@/components/GenericFlashcards';
+import { BackBar, btnGhost, btnPrimary } from '@/components/Ui';
+import { ALL_CONV_CARDS } from '@/lib/cards';
+import { normalize } from '@/lib/vocabSearch';
 
 type HskLevel = 'all' | 1 | 2 | 3;
 
@@ -29,13 +33,18 @@ const CATEGORY_COLORS: Record<ConversationCategory, string> = {
 export function ConversationView() {
   const [level, setLevel] = useState<HskLevel>('all');
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [hideVi, setHideVi] = useState(false);
+  const [fc, setFc] = useState(false);
 
   const filtered = useMemo(
-    () =>
-      level === 'all'
-        ? CONVERSATION_SENTENCES
-        : CONVERSATION_SENTENCES.filter((s) => s.hsk === level),
-    [level]
+    () => {
+      const n = normalize(query);
+      return CONVERSATION_SENTENCES.filter(
+        (s) => (level === 'all' || s.hsk === level) && (!n || s.chinese.includes(query.trim()) || normalize(s.pinyin).includes(n) || normalize(s.vietnamese).includes(n))
+      );
+    },
+    [level, query]
   );
 
   // Giữ đúng thứ tự chủ đề đã định nghĩa; bỏ chủ đề không còn câu nào ở mức HSK đang chọn.
@@ -55,12 +64,20 @@ export function ConversationView() {
     { key: 3, label: 'HSK 3' },
   ];
 
+  if (fc)
+    return (
+      <div className="space-y-5">
+        <BackBar onBack={() => setFc(false)} label="Giao tiếp" />
+        <GenericFlashcards cards={ALL_CONV_CARDS.filter((c) => filtered.some((f) => `c:${f.id}` === c.key))} title="Giao tiếp" onExit={() => setFc(false)} exitLabel="Về Giao tiếp" />
+      </div>
+    );
+
   return (
     <div className="space-y-6">
       <div>
         <h2 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
           <MessageCircle className="h-6 w-6 text-primary-600" />
-          Giao tiếp thường dùng
+          08 · Giao tiếp thường dùng
         </h2>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
           {CONVERSATION_SENTENCES.length} câu giao tiếp cơ bản theo {CONVERSATION_CATEGORIES.length} chủ đề (chào hỏi, mua sắm, ăn uống, hỏi đường, sức khoẻ...), lọc theo cấp độ HSK.
@@ -83,6 +100,13 @@ export function ConversationView() {
           </button>
         ))}
       </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm câu tiếng Trung, pinyin hoặc nghĩa…" className="w-full max-w-sm rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm outline-none focus:border-primary-500 dark:border-gray-700 dark:bg-gray-900" />
+        <button className={btnGhost} onClick={() => setHideVi(!hideVi)}>{hideVi ? 'Hiện nghĩa' : 'Ẩn nghĩa'}</button>
+        <button className={btnPrimary} onClick={() => setFc(true)} disabled={!filtered.length}>🃏 Flashcard ({filtered.length})</button>
+      </div>
+      <p className="text-xs text-gray-500 dark:text-gray-400">Bấm 🔍 để phân tích từng từ (pinyin, nghĩa, âm Hán Việt), ★ để đưa vào Ghi nhớ, loa để nghe.</p>
 
       {/* Category groups */}
       <div className="space-y-3">
@@ -108,25 +132,8 @@ export function ConversationView() {
               {isOpen && (
                 <div className="divide-y divide-gray-100 dark:divide-gray-800">
                   {sentences.map((s) => (
-                    <div key={s.id} className="flex items-start gap-4 px-5 py-4 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/30">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-hanzi text-xl font-bold text-gray-900 dark:text-gray-100">{s.chinese}</span>
-                          <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-                            HSK {s.hsk}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-sm text-primary-600 dark:text-primary-400">{s.pinyin}</p>
-                        <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{s.vietnamese}</p>
-                      </div>
-                      {isSpeechSupported() && (
-                        <button
-                          onClick={() => speakChinese(s.chinese)}
-                          className="flex-shrink-0 rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-gray-800 dark:hover:text-primary-400"
-                        >
-                          <Volume2 className="h-4 w-4" />
-                        </button>
-                      )}
+                    <div key={s.id} className="px-4 py-2">
+                      <Sentence zh={s.chinese} py={s.pinyin} vi={s.vietnamese} starKey={`c:${s.id}`} hideVi={hideVi} large />
                     </div>
                   ))}
                 </div>

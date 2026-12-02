@@ -10,6 +10,13 @@ import { DictionaryView } from '@/views/DictionaryView';
 import { LessonsView } from '@/views/LessonsView';
 import { TypingView } from '@/views/TypingView';
 import { ConversationView } from '@/views/ConversationView';
+import { PinyinView } from '@/views/PinyinView';
+import { HanziView } from '@/views/HanziView';
+import { GrammarView } from '@/views/GrammarView';
+import { ShadowingView } from '@/views/ShadowingView';
+import { AppendixView } from '@/views/AppendixView';
+import { TestsView } from '@/views/TestsView';
+import { MemoView } from '@/views/MemoView';
 import { useTheme } from '@/hooks/useTheme';
 import { useSrsProgress } from '@/hooks/useSrsProgress';
 import { useActivity, DAILY_GOAL } from '@/lib/activity';
@@ -94,6 +101,13 @@ export default function App() {
 
         <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
           {view === 'home' && <HomeView onNavigate={setView} />}
+          {view === 'pinyin' && <PinyinView />}
+          {view === 'hanzi' && <HanziView />}
+          {view === 'memo' && <MemoView />}
+          {view === 'grammar' && <GrammarView />}
+          {view === 'shadowing' && <ShadowingView />}
+          {view === 'appendix' && <AppendixView />}
+          {view === 'tests' && <TestsView />}
           {view === 'flashcards' && <FlashcardView />}
           {view === 'lessons' && <LessonsView />}
           {view === 'conversation' && <ConversationView />}
